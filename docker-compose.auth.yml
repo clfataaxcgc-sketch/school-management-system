@@ -1,0 +1,25 @@
+# OPTIONAL hardening: MongoDB with a username/password.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.auth.yml up --build -d
+#
+# Put in a file named ".env" NEXT TO this file (never commit it):
+#   MONGO_ROOT_USER=schooladmin
+#   MONGO_ROOT_PASSWORD=<output of: openssl rand -hex 24>     (hex only: it goes inside a URL)
+#
+# IMPORTANT: MongoDB only creates this user when its data volume is EMPTY (first start).
+# For an existing database either create the user manually with mongosh, or back up,
+# remove the volume and restore. Without this file the database is still not reachable
+# from outside Docker (no published port), it just has no password inside the network.
+services:
+  mongo:
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-schooladmin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "-u", "${MONGO_ROOT_USER:-schooladmin}", "-p", "${MONGO_ROOT_PASSWORD}", "--authenticationDatabase", "admin", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  server:
+    environment:
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-schooladmin}:${MONGO_ROOT_PASSWORD}@mongo:27017/school-management?authSource=admin

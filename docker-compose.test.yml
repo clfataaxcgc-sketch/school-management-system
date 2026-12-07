@@ -1,0 +1,27 @@
+# Disposable MongoDB + test runner (nothing is stored; the database lives in memory):
+#   docker compose -f docker-compose.test.yml run --rm tests
+# It runs the unit tests and ALL MongoDB integration suites and prints the honest report.
+services:
+  mongo-test:
+    image: mongo:7
+    tmpfs: [/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  tests:
+    build:
+      context: ./server
+    depends_on:
+      mongo-test:
+        condition: service_healthy
+    user: node
+    environment:
+      TEST_MONGO_URI: mongodb://mongo-test:27017/school-management-test
+      JWT_SECRET: test-secret-test-secret-test-secret-1234
+      NODE_ENV: test
+    # the production image does not contain tests/ (see .dockerignore), so mount them
+    volumes:
+      - ./server/tests:/app/tests:ro
+    command: ["sh", "-c", "npm install --no-audit --no-fund >/dev/null 2>&1; npm run test:report"]

@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-base-200 text-base-content;
+}
+
+/* ---- Public landing page: smooth scrolling + subtle reveal animations ---- */
+html {
+  scroll-behavior: smooth;
+}
+
+section[id] {
+  scroll-margin-top: 4.5rem; /* keeps section titles clear of the sticky navbar */
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes landing-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.landing-float {
+  animation: landing-float 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .landing-float {
+    animation: none;
+  }
+}
+
+/* ---- Theme switching: smooth transition, applied only while the user toggles ---- */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, fill 0.25s ease, stroke 0.25s ease !important;
+}
+
+/* ---- Charts (recharts) follow the active theme ---- */
+.recharts-cartesian-axis-tick-value,
+.recharts-legend-item-text {
+  fill: currentColor;
+  color: inherit !important;
+  opacity: 0.75;
+}
+.recharts-cartesian-grid line,
+.recharts-polar-grid-concentric-polygon {
+  stroke: oklch(var(--bc) / 0.12);
+}
+.recharts-default-tooltip {
+  background-color: oklch(var(--b1)) !important;
+  border-color: oklch(var(--b3)) !important;
+  color: oklch(var(--bc));
+  border-radius: 0.5rem;
+}
+.recharts-tooltip-cursor {
+  fill: oklch(var(--bc) / 0.06);
+}
+
+/* Tables never push the page wider than the screen: wrap them in .table-scroll */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---- Printing (timetables, exam schedules, result reports) ---- */
+@media print {
+  aside[data-print="hide"],
+  .navbar {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}
